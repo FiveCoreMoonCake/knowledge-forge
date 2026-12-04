@@ -1,20 +1,447 @@
 {
   "schema_version": "2.2",
-  "updated_at": "2026-12-03T00:00:00+00:00",
+  "updated_at": "2026-12-03T21:15:00-08:00",
   "dedup_similarity_threshold_default": 0.88,
+  "measured_totals_mb": {
+    "lite_cpu": 225.38,
+    "pro_local": 692.91
+  },
   "builtin": {
     "lite_cpu": {
-      "ocr": null,
-      "formula": null,
-      "embedding": null
+      "ocr": {
+        "id": "pp-ocrv5-mobile-onnx",
+        "name": "PP-OCRv5 Mobile (ONNX)",
+        "version": "5.0",
+        "license": "Apache-2.0",
+        "measured_download_mb": 20.39,
+        "min_ram_gb": 4,
+        "min_vram_gb": 0,
+        "measured_cpu_ms_per_page": 1303.9,
+        "files": [
+          {
+            "role": "det",
+            "filename": "PP-OCRv5_mobile_det_infer.onnx",
+            "size_bytes": 4748769,
+            "sha256": "d7fe3ea74652890722c0f4d02458b7261d9f5ae6c92904d05707c9eb155c7924",
+            "url": "https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main/detection/PP-OCRv5_mobile_det_infer.onnx",
+            "mirror_urls": [
+              "https://hf-mirror.com/snowfluke/ppu-paddle-ocr-models/resolve/main/detection/PP-OCRv5_mobile_det_infer.onnx"
+            ]
+          },
+          {
+            "role": "rec",
+            "filename": "PP-OCRv5_mobile_rec_infer.onnx",
+            "size_bytes": 16559278,
+            "sha256": "d253c3cbee6e507828a5271a30ab0ec8ae7c2a99d0cc8e6f844fe380809d22b3",
+            "url": "https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main/recognition/PP-OCRv5_mobile_rec_infer.onnx",
+            "mirror_urls": [
+              "https://hf-mirror.com/snowfluke/ppu-paddle-ocr-models/resolve/main/recognition/PP-OCRv5_mobile_rec_infer.onnx"
+            ]
+          },
+          {
+            "role": "dict",
+            "filename": "ppocrv5_dict.txt",
+            "size_bytes": 74014,
+            "sha256": "9dfc80c50b6cb07399a47a7cf25d11db475fb4ad0e1fc96b2eff6467c8166ff3",
+            "url": "https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main/recognition/ppocrv5_dict.txt",
+            "mirror_urls": [
+              "https://hf-mirror.com/snowfluke/ppu-paddle-ocr-models/resolve/main/recognition/ppocrv5_dict.txt"
+            ]
+          }
+        ],
+        "fallback_candidates": [
+          {
+            "id": "pp-ocrv6-tiny-onnx",
+            "name": "PaddleOCR V6 Tiny (ONNX)",
+            "version": "6.0",
+            "license": "Apache-2.0",
+            "measured_download_mb": 5.98,
+            "min_ram_gb": 2,
+            "min_vram_gb": 0,
+            "measured_cpu_ms_per_page": 532.2,
+            "files": [
+              {
+                "role": "det",
+                "filename": "PP-OCRv6_tiny_det.onnx",
+                "size_bytes": 1780590,
+                "sha256": "193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8",
+                "url": "https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main/detection/PP-OCRv6_tiny_det.onnx",
+                "mirror_urls": [
+                  "https://hf-mirror.com/snowfluke/ppu-paddle-ocr-models/resolve/main/detection/PP-OCRv6_tiny_det.onnx"
+                ]
+              },
+              {
+                "role": "rec",
+                "filename": "PP-OCRv6_tiny_rec.onnx",
+                "size_bytes": 4462639,
+                "sha256": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6",
+                "url": "https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main/recognition/PP-OCRv6_tiny_rec.onnx",
+                "mirror_urls": [
+                  "https://hf-mirror.com/snowfluke/ppu-paddle-ocr-models/resolve/main/recognition/PP-OCRv6_tiny_rec.onnx"
+                ]
+              },
+              {
+                "role": "dict",
+                "filename": "ppocrv6_tiny_dict.txt",
+                "size_bytes": 27157,
+                "sha256": "2f3717bbd530b681b6db3be35cc485e8a41a932b9558b833986bf0894eb21f2d",
+                "url": "https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main/recognition/ppocrv6_tiny_dict.txt",
+                "mirror_urls": [
+                  "https://hf-mirror.com/snowfluke/ppu-paddle-ocr-models/resolve/main/recognition/ppocrv6_tiny_dict.txt"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "formula": {
+        "id": "pix2text-mfr-1.5-onnx",
+        "name": "Pix2Text MFR 1.5 (ONNX)",
+        "version": "1.5",
+        "license": "MIT",
+        "measured_download_mb": 114.11,
+        "min_ram_gb": 4,
+        "min_vram_gb": 0,
+        "measured_cpu_ms_per_formula": 2481.5,
+        "files": [
+          {
+            "role": "encoder",
+            "filename": "encoder_model.onnx",
+            "size_bytes": 87510770,
+            "sha256": "080a3f660f08bc9ebcacdd96e34be6b6400f8c7e62d7cd0dd8251badc37f610b",
+            "url": "https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/main/encoder_model.onnx",
+            "mirror_urls": [
+              "https://hf-mirror.com/breezedeus/pix2text-mfr-1.5/resolve/main/encoder_model.onnx"
+            ]
+          },
+          {
+            "role": "decoder",
+            "filename": "decoder_model.onnx",
+            "size_bytes": 32026253,
+            "sha256": "917deb98e91a0453c5f234f58a0f32f9fb037de8527c7eb4ed394daf9e692f2a",
+            "url": "https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/main/decoder_model.onnx",
+            "mirror_urls": [
+              "https://hf-mirror.com/breezedeus/pix2text-mfr-1.5/resolve/main/decoder_model.onnx"
+            ]
+          },
+          {
+            "role": "tokenizer",
+            "filename": "tokenizer.json",
+            "size_bytes": 113168,
+            "sha256": "4ffbeb2143e6a38324bb6111b7a8109530d38a076a8439aa5777535f0a32758a",
+            "url": "https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/main/tokenizer.json",
+            "mirror_urls": [
+              "https://hf-mirror.com/breezedeus/pix2text-mfr-1.5/resolve/main/tokenizer.json"
+            ]
+          },
+          {
+            "role": "config",
+            "filename": "config.json",
+            "size_bytes": 1573,
+            "sha256": "fe4076f08f6ca75940f6af9268d51928b834979a69bc2145dacee62633a5d53d",
+            "url": "https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/main/config.json",
+            "mirror_urls": [
+              "https://hf-mirror.com/breezedeus/pix2text-mfr-1.5/resolve/main/config.json"
+            ]
+          },
+          {
+            "role": "preprocessor",
+            "filename": "preprocessor_config.json",
+            "size_bytes": 450,
+            "sha256": "36a945a7cc645688b9ef64dabae16979cf5f7c1c448569cc306694edc0598b9b",
+            "url": "https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/main/preprocessor_config.json",
+            "mirror_urls": [
+              "https://hf-mirror.com/breezedeus/pix2text-mfr-1.5/resolve/main/preprocessor_config.json"
+            ]
+          }
+        ],
+        "fallback_candidates": [
+          {
+            "id": "formulanet-onnx",
+            "name": "FormulaNet (ONNX)",
+            "version": "1.0",
+            "license": "AGPL-3.0",
+            "measured_download_mb": 76.35,
+            "min_ram_gb": 4,
+            "min_vram_gb": 0,
+            "measured_cpu_ms_per_formula": 1193.4,
+            "files": [
+              {
+                "role": "encoder",
+                "filename": "encoder_model.onnx",
+                "size_bytes": 54168561,
+                "sha256": "fbd69cf63cf833db1e2ef40013d859b560671c1253278441a01bde4516b64ae",
+                "url": "https://huggingface.co/alephpi/FormulaNet/resolve/main/onnx/encoder_model.onnx",
+                "mirror_urls": [
+                  "https://hf-mirror.com/alephpi/FormulaNet/resolve/main/onnx/encoder_model.onnx"
+                ]
+              },
+              {
+                "role": "decoder",
+                "filename": "decoder_model.onnx",
+                "size_bytes": 25872372,
+                "sha256": "00f07add62d74c78750cfda60ce8f1cff3d1774f913ca3f412e2e72f4189d7d4",
+                "url": "https://huggingface.co/alephpi/FormulaNet/resolve/main/onnx/decoder_model.onnx",
+                "mirror_urls": [
+                  "https://hf-mirror.com/alephpi/FormulaNet/resolve/main/onnx/decoder_model.onnx"
+                ]
+              },
+              {
+                "role": "tokenizer",
+                "filename": "tokenizer.json",
+                "size_bytes": 17318,
+                "sha256": "1240f9d178e1ad2a0076fe95ba62e332871c702accdd5ce3ae3ef33ffd6c3a1e",
+                "url": "https://huggingface.co/alephpi/FormulaNet/resolve/main/onnx/tokenizer.json",
+                "mirror_urls": [
+                  "https://hf-mirror.com/alephpi/FormulaNet/resolve/main/onnx/tokenizer.json"
+                ]
+              },
+              {
+                "role": "config",
+                "filename": "config.json",
+                "size_bytes": 5065,
+                "sha256": "4a6db2899d540ab44ca4c219e0e76381c52f441781e41bd027c1844208b88e34",
+                "url": "https://huggingface.co/alephpi/FormulaNet/resolve/main/onnx/config.json",
+                "mirror_urls": [
+                  "https://hf-mirror.com/alephpi/FormulaNet/resolve/main/onnx/config.json"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "embedding": {
+        "id": "bge-small-zh-v1.5-onnx",
+        "name": "BAAI/bge-small-zh-v1.5 (FP32 ONNX)",
+        "version": "1.5",
+        "license": "MIT",
+        "dim": 512,
+        "dedup_similarity_threshold": 0.88,
+        "measured_download_mb": 90.88,
+        "min_ram_gb": 4,
+        "min_vram_gb": 0,
+        "measured_cpu_ms_batch4": 103.8,
+        "files": [
+          {
+            "role": "model",
+            "filename": "model.onnx",
+            "size_bytes": 94851877,
+            "sha256": "69a0b846f4f116b5e6aabf9546ea6754d02264f3211a13a1bd69b31b8040749a",
+            "url": "https://huggingface.co/Xenova/bge-small-zh-v1.5/resolve/main/onnx/model.onnx",
+            "mirror_urls": [
+              "https://hf-mirror.com/Xenova/bge-small-zh-v1.5/resolve/main/onnx/model.onnx"
+            ]
+          },
+          {
+            "role": "tokenizer",
+            "filename": "tokenizer.json",
+            "size_bytes": 439125,
+            "sha256": "48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26",
+            "url": "https://huggingface.co/Xenova/bge-small-zh-v1.5/resolve/main/tokenizer.json",
+            "mirror_urls": [
+              "https://hf-mirror.com/Xenova/bge-small-zh-v1.5/resolve/main/tokenizer.json"
+            ]
+          }
+        ],
+        "fallback_candidates": []
+      }
     },
     "pro_local": {
-      "ocr": null,
-      "formula": null,
-      "embedding": null
+      "ocr": {
+        "id": "pp-ocrv5-mobile-onnx",
+        "name": "PP-OCRv5 Mobile (ONNX)",
+        "version": "5.0",
+        "license": "Apache-2.0",
+        "measured_download_mb": 20.39,
+        "min_ram_gb": 4,
+        "min_vram_gb": 0,
+        "measured_cpu_ms_per_page": 1303.9,
+        "files": [
+          {
+            "role": "det",
+            "filename": "PP-OCRv5_mobile_det_infer.onnx",
+            "size_bytes": 4748769,
+            "sha256": "d7fe3ea74652890722c0f4d02458b7261d9f5ae6c92904d05707c9eb155c7924",
+            "url": "https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main/detection/PP-OCRv5_mobile_det_infer.onnx",
+            "mirror_urls": [
+              "https://hf-mirror.com/snowfluke/ppu-paddle-ocr-models/resolve/main/detection/PP-OCRv5_mobile_det_infer.onnx"
+            ]
+          },
+          {
+            "role": "rec",
+            "filename": "PP-OCRv5_mobile_rec_infer.onnx",
+            "size_bytes": 16559278,
+            "sha256": "d253c3cbee6e507828a5271a30ab0ec8ae7c2a99d0cc8e6f844fe380809d22b3",
+            "url": "https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main/recognition/PP-OCRv5_mobile_rec_infer.onnx",
+            "mirror_urls": [
+              "https://hf-mirror.com/snowfluke/ppu-paddle-ocr-models/resolve/main/recognition/PP-OCRv5_mobile_rec_infer.onnx"
+            ]
+          },
+          {
+            "role": "dict",
+            "filename": "ppocrv5_dict.txt",
+            "size_bytes": 74014,
+            "sha256": "9dfc80c50b6cb07399a47a7cf25d11db475fb4ad0e1fc96b2eff6467c8166ff3",
+            "url": "https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main/recognition/ppocrv5_dict.txt",
+            "mirror_urls": [
+              "https://hf-mirror.com/snowfluke/ppu-paddle-ocr-models/resolve/main/recognition/ppocrv5_dict.txt"
+            ]
+          }
+        ],
+        "fallback_candidates": []
+      },
+      "formula": {
+        "id": "pix2text-mfr-1.5-onnx",
+        "name": "Pix2Text MFR 1.5 (ONNX)",
+        "version": "1.5",
+        "license": "MIT",
+        "measured_download_mb": 114.11,
+        "min_ram_gb": 4,
+        "min_vram_gb": 0,
+        "measured_cpu_ms_per_formula": 2481.5,
+        "files": [
+          {
+            "role": "encoder",
+            "filename": "encoder_model.onnx",
+            "size_bytes": 87510770,
+            "sha256": "080a3f660f08bc9ebcacdd96e34be6b6400f8c7e62d7cd0dd8251badc37f610b",
+            "url": "https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/main/encoder_model.onnx",
+            "mirror_urls": [
+              "https://hf-mirror.com/breezedeus/pix2text-mfr-1.5/resolve/main/encoder_model.onnx"
+            ]
+          },
+          {
+            "role": "decoder",
+            "filename": "decoder_model.onnx",
+            "size_bytes": 32026253,
+            "sha256": "917deb98e91a0453c5f234f58a0f32f9fb037de8527c7eb4ed394daf9e692f2a",
+            "url": "https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/main/decoder_model.onnx",
+            "mirror_urls": [
+              "https://hf-mirror.com/breezedeus/pix2text-mfr-1.5/resolve/main/decoder_model.onnx"
+            ]
+          },
+          {
+            "role": "tokenizer",
+            "filename": "tokenizer.json",
+            "size_bytes": 113168,
+            "sha256": "4ffbeb2143e6a38324bb6111b7a8109530d38a076a8439aa5777535f0a32758a",
+            "url": "https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/main/tokenizer.json",
+            "mirror_urls": [
+              "https://hf-mirror.com/breezedeus/pix2text-mfr-1.5/resolve/main/tokenizer.json"
+            ]
+          },
+          {
+            "role": "config",
+            "filename": "config.json",
+            "size_bytes": 1573,
+            "sha256": "fe4076f08f6ca75940f6af9268d51928b834979a69bc2145dacee62633a5d53d",
+            "url": "https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/main/config.json",
+            "mirror_urls": [
+              "https://hf-mirror.com/breezedeus/pix2text-mfr-1.5/resolve/main/config.json"
+            ]
+          },
+          {
+            "role": "preprocessor",
+            "filename": "preprocessor_config.json",
+            "size_bytes": 450,
+            "sha256": "36a945a7cc645688b9ef64dabae16979cf5f7c1c448569cc306694edc0598b9b",
+            "url": "https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/main/preprocessor_config.json",
+            "mirror_urls": [
+              "https://hf-mirror.com/breezedeus/pix2text-mfr-1.5/resolve/main/preprocessor_config.json"
+            ]
+          }
+        ],
+        "fallback_candidates": []
+      },
+      "embedding": {
+        "id": "bge-m3-int8-onnx",
+        "name": "BAAI/BGE-M3 (INT8 ONNX)",
+        "version": "1.0",
+        "license": "MIT",
+        "dim": 1024,
+        "dedup_similarity_threshold": 0.88,
+        "measured_download_mb": 558.41,
+        "min_ram_gb": 16,
+        "min_vram_gb": 0,
+        "measured_cpu_ms_batch4": 645.6,
+        "files": [
+          {
+            "role": "model",
+            "filename": "model_int8.onnx",
+            "size_bytes": 568456694,
+            "sha256": "a206e10e995aa2a833924bcd725ba5dd6c3425cd34bac3cf2b5677cd2a1c51d6",
+            "url": "https://huggingface.co/Xenova/bge-m3/resolve/main/onnx/model_int8.onnx",
+            "mirror_urls": [
+              "https://hf-mirror.com/Xenova/bge-m3/resolve/main/onnx/model_int8.onnx"
+            ]
+          },
+          {
+            "role": "tokenizer",
+            "filename": "tokenizer.json",
+            "size_bytes": 17082821,
+            "sha256": "6710678b12670bc442b99edc952c4d996ae309a7020c1fa0096dd245c2faf790",
+            "url": "https://huggingface.co/Xenova/bge-m3/resolve/main/tokenizer.json",
+            "mirror_urls": [
+              "https://hf-mirror.com/Xenova/bge-m3/resolve/main/tokenizer.json"
+            ]
+          }
+        ],
+        "fallback_candidates": [
+          {
+            "id": "bge-small-zh-v1.5-onnx",
+            "name": "BAAI/bge-small-zh-v1.5 (FP32 ONNX)",
+            "version": "1.5",
+            "license": "MIT",
+            "dim": 512,
+            "dedup_similarity_threshold": 0.88,
+            "measured_download_mb": 90.88,
+            "min_ram_gb": 4,
+            "min_vram_gb": 0,
+            "files": [
+              {
+                "role": "model",
+                "filename": "model.onnx",
+                "size_bytes": 94851877,
+                "sha256": "69a0b846f4f116b5e6aabf9546ea6754d02264f3211a13a1bd69b31b8040749a",
+                "url": "https://huggingface.co/Xenova/bge-small-zh-v1.5/resolve/main/onnx/model.onnx",
+                "mirror_urls": [
+                  "https://hf-mirror.com/Xenova/bge-small-zh-v1.5/resolve/main/onnx/model.onnx"
+                ]
+              },
+              {
+                "role": "tokenizer",
+                "filename": "tokenizer.json",
+                "size_bytes": 439125,
+                "sha256": "48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26",
+                "url": "https://huggingface.co/Xenova/bge-small-zh-v1.5/resolve/main/tokenizer.json",
+                "mirror_urls": [
+                  "https://hf-mirror.com/Xenova/bge-small-zh-v1.5/resolve/main/tokenizer.json"
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   },
-  "optional": [],
+  "optional": [
+    {
+      "name": "docling-layout",
+      "description": "Docling 深度版面与复杂跨页无线表格还原增强（独立 uv 环境）",
+      "license": "MIT",
+      "min_ram_gb": 16,
+      "min_vram_gb": 6,
+      "pip_packages": ["docling"]
+    },
+    {
+      "name": "paddleocr-vl",
+      "description": "文档解析类视觉语言模型（约 9 亿参数，需独立显卡 >=6GB VRAM，独立 uv 环境）",
+      "license": "Apache-2.0",
+      "min_ram_gb": 16,
+      "min_vram_gb": 6,
+      "pip_packages": ["transformers", "torch"]
+    }
+  ],
   "slot_recommendations": {
     "orchestrator": [
       {
@@ -24,7 +451,7 @@
     ],
     "batch_extractor": [
       {
-        "label": "高并发兼容接口（OpenAI 兼容端点）",
+        "label": "高并发 OpenAI 兼容指令模型（建议 8~16 路并发）",
         "mode": "openai_compatible",
         "suggested_concurrency": 8,
         "reference_price_per_mtok_cny": { "input": 1.0, "output": 2.0 }
@@ -32,13 +459,13 @@
     ],
     "vision_reader": [
       {
-        "label": "本地 OCR + 原书图注绑定（默认零费用）",
+        "label": "本地 PP-OCRv5 + Pix2Text-MFR + 图注上下文绑定（默认零费用）",
         "mode": "fallback"
       }
     ],
     "embedding": [
       {
-        "label": "本地 ONNX 向量 + FTS5 BM25 混合检索（默认）",
+        "label": "本地 ONNX 向量（lite_cpu: bge-small-zh / pro_local: BGE-M3）+ FTS5 BM25 混合检索",
         "mode": "fallback",
         "dedup_similarity_threshold": 0.88
       }

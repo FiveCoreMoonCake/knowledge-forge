@@ -63,8 +63,9 @@ def parse_file(path: Path, *, ocr=None, formula=None) -> ParsedDoc:
         from knowledge_forge.parsing.pdf import parse_pdf
 
         return parse_pdf(Path(path), ocr=ocr, formula=formula)
-    from knowledge_forge.parsing import extra
+    from knowledge_forge.parsing import extra, extra_formats
 
+    extra_formats.register_all_extra_formats()
     handler = extra.handler_for(ext)
     if handler is None:
         raise UnsupportedFormat(ext)

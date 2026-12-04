@@ -28,5 +28,5 @@
    - 升级版本：`uv tool upgrade knowledge-forge`（或 `uv tool install --force "$KF_INSTALL_SOURCE"`）
 
 5. **执行环境与模型自检**
-   - 运行 `kb doctor`（或 `knowledge-forge doctor`）。
-   - 向用户简要汇报激活的硬件档位（`lite_cpu` / `pro_local`）与内置能力就绪情况。
+   - 运行 `kb doctor --yes`（或 `knowledge-forge doctor --yes`）。
+   - 向用户简要汇报激活的硬件档位（`lite_cpu` / `pro_local`）、内置模型总大小及能力就绪情况。

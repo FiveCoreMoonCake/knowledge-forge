@@ -68,13 +68,34 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
 
     model_results: dict[str, Any] = {}
     try:
-        from knowledge_forge.models_manager import doctor_ensure_models
+        from knowledge_forge.models_manager import compute_planned_download_bytes, doctor_ensure_models
+
+        skip_dl = bool(args.skip_download)
+        if not skip_dl and not args.models_from:
+            planned_b, free_b = compute_planned_download_bytes(tier)
+            if planned_b > 0:
+                msg = (
+                    f"检测到 {tier} 档位待下载内置模型，总大小 {planned_b / 1048576:.2f} MB，"
+                    f"所需磁盘空间约 {(planned_b * 2) / 1048576:.2f} MB（当前可用 {free_b / (1024**3):.2f} GB）。"
+                )
+                out_stream = sys.stderr if args.json else sys.stdout
+                print(msg, file=out_stream)
+                if args.yes:
+                    skip_dl = False
+                elif not args.json and sys.stdin is not None and sys.stdin.isatty():
+                    try:
+                        ans = input("是否立即下载并校验内置模型？[Y/n]: ").strip().lower()
+                        skip_dl = ans not in ("", "y", "yes")
+                    except EOFError:
+                        skip_dl = True
+                else:
+                    skip_dl = True
 
         model_results = doctor_ensure_models(
             tier=tier,
             mirror=args.mirror,
             models_from=Path(args.models_from) if args.models_from else None,
-            skip_download=bool(args.skip_download),
+            skip_download=skip_dl,
             update_recommendations=bool(args.update_recommendations),
         )
     except ImportError:
@@ -295,6 +316,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_doc.add_argument("--models-from", default=None)
     p_doc.add_argument("--update-recommendations", action="store_true")
     p_doc.add_argument("--skip-download", action="store_true")
+    p_doc.add_argument("-y", "--yes", action="store_true", help="非交互模式下自动确认下载内置模型")
     p_doc.add_argument("--json", action="store_true")
     p_doc.set_defaults(func=_cmd_doctor)
 

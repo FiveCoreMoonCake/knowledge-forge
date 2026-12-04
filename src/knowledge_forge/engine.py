@@ -113,7 +113,7 @@ class KBEngine:
         self.ocr_fn: Callable[[bytes], str] | None = None
         self.formula_fn: Callable[[bytes], str] | None = None
         self.embed_fn: Callable[[list[str]], Any] | None = None
-        self.enable_pdf_assets: bool = False
+        self.enable_pdf_assets: bool = True
         self.slot_router = None  # Phase 2: SlotRouter
 
         if self.ws.initialized:
