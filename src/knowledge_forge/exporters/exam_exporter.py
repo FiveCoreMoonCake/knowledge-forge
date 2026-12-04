@@ -147,9 +147,11 @@ def resolve_items_for_figure_policy(
     resolved: list[tuple[dict[str, Any], str, list[Path]]] = []
 
     for it in items:
+        is_exam = "stem" in it
+        base_text = str(it.get("stem") or it.get("title") or it.get("narration") or it.get("text") or "")
         aids = [a for a in (it.get("asset_ids") or []) if a]
         if not aids:
-            resolved.append((it, it["stem"], []))
+            resolved.append((it, base_text, []))
             continue
 
         # Determine effective policy per item/asset
@@ -160,13 +162,25 @@ def resolve_items_for_figure_policy(
             if len(ovs) == 1:
                 eff_policy = next(iter(ovs))
 
-        if eff_policy == "omit":
-            alt = str(it.get("stem_without_assets") or "").strip()
-            if alt:
-                replaced_by_text += 1
-                resolved.append((it, alt, []))
+        def _handle_omit_for_item() -> None:
+            nonlocal replaced_by_text
+            if is_exam:
+                alt = str(it.get("stem_without_assets") or "").strip()
+                if alt:
+                    replaced_by_text += 1
+                    resolved.append((it, alt, []))
+                else:
+                    items_dropped.append(it["item_id"])
             else:
-                items_dropped.append(it["item_id"])
+                # Narrative items: pure figure slide without bullets cannot stand without its figure
+                if it.get("layout") == "figure" and not (it.get("bullets") or []):
+                    items_dropped.append(it["item_id"])
+                else:
+                    replaced_by_text += 1
+                    resolved.append((it, base_text, []))
+
+        if eff_policy == "omit":
+            _handle_omit_for_item()
             continue
 
         if eff_policy == "original":
@@ -174,13 +188,13 @@ def resolve_items_for_figure_policy(
             for aid in aids:
                 meta = all_assets.get(aid)
                 if not meta or meta.get("excluded_by_user"):
-                    raise KBError("LINT_REJECTED", f"题目 {it['item_id']} 引用的资产 {aid} 不存在或已被排除")
+                    raise KBError("LINT_REJECTED", f"条目 {it['item_id']} 引用的资产 {aid} 不存在或已被排除")
                 p = ws.root / meta["file_rel_path"]
                 if not p.exists():
                     raise KBError("NOT_FOUND", f"资产文件不存在: {meta['file_rel_path']}")
                 paths.append(p)
                 embedded_original += 1
-            resolved.append((it, it["stem"], paths))
+            resolved.append((it, base_text, paths))
             continue
 
         if eff_policy == "redraw":
@@ -209,7 +223,7 @@ def resolve_items_for_figure_policy(
             if not need_fallback:
                 embedded_original += item_orig
                 redrawn_count += item_redrawn
-                resolved.append((it, it["stem"], paths))
+                resolved.append((it, base_text, paths))
             elif redraw_fallback == "original":
                 paths = []
                 for aid in aids:
@@ -223,15 +237,9 @@ def resolve_items_for_figure_policy(
                             raise KBError("NOT_FOUND", f"原图资产不存在: {aid}")
                         paths.append(ws.root / meta["file_rel_path"])
                         embedded_original += 1
-                resolved.append((it, it["stem"], paths))
+                resolved.append((it, base_text, paths))
             else:
-                # fallback to omit
-                alt = str(it.get("stem_without_assets") or "").strip()
-                if alt:
-                    replaced_by_text += 1
-                    resolved.append((it, alt, []))
-                else:
-                    items_dropped.append(it["item_id"])
+                _handle_omit_for_item()
             continue
 
         raise KBError("INVALID_INPUT", f"未知的 figure_policy: {eff_policy!r}")

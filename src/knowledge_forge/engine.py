@@ -353,6 +353,8 @@ class KBEngine:
                     "input": float(params["price_per_mtok_cny"].get("input", 0.0)),
                     "output": float(params["price_per_mtok_cny"].get("output", 0.0)),
                 }
+            if "price_per_image_cny" in params and params["price_per_image_cny"] is not None:
+                target["price_per_image_cny"] = float(params["price_per_image_cny"])
 
             cfg["slots"] = slots
             cfg["updated_at"] = now_iso()

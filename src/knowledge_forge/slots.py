@@ -83,14 +83,22 @@ class SlotRouter:
         completion_tokens: int | None,
         images_count: int,
         price_cfg: dict[str, float] | None,
+        price_per_image_cny: float | None = None,
         task_stage: str,
         batch_id: str | None = None,
     ) -> None:
         cost: float | None = None
-        if metered and price_cfg is not None and prompt_tokens is not None and completion_tokens is not None:
-            in_p = float(price_cfg.get("input", 0.0))
-            out_p = float(price_cfg.get("output", 0.0))
-            cost = round((prompt_tokens * in_p + completion_tokens * out_p) / 1_000_000.0, 6)
+        if metered:
+            token_cost: float | None = None
+            if price_cfg is not None and prompt_tokens is not None and completion_tokens is not None:
+                in_p = float(price_cfg.get("input", 0.0))
+                out_p = float(price_cfg.get("output", 0.0))
+                token_cost = (prompt_tokens * in_p + completion_tokens * out_p) / 1_000_000.0
+            img_cost: float | None = None
+            if price_per_image_cny is not None and images_count > 0:
+                img_cost = float(price_per_image_cny) * int(images_count)
+            if token_cost is not None or img_cost is not None:
+                cost = round((token_cost or 0.0) + (img_cost or 0.0), 6)
 
         rec: dict[str, Any] = {
             "timestamp": now_iso(),
@@ -513,6 +521,7 @@ class SlotRouter:
             completion_tokens=int(usage.get("completion_tokens") or 0),
             images_count=1,
             price_cfg=slot.get("price_per_mtok_cny"),
+            price_per_image_cny=slot.get("price_per_image_cny"),
             task_stage="figure_redraw_image_model",
         )
         b64_str = (body.get("data") or [{}])[0].get("b64_json") or ""
