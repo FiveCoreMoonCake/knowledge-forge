@@ -1,0 +1,53 @@
+{
+  "schema_version": "2.2",
+  "updated_at": "2026-12-03T00:00:00+00:00",
+  "dedup_similarity_threshold_default": 0.88,
+  "builtin": {
+    "lite_cpu": {
+      "ocr": null,
+      "formula": null,
+      "embedding": null
+    },
+    "pro_local": {
+      "ocr": null,
+      "formula": null,
+      "embedding": null
+    }
+  },
+  "optional": [],
+  "slot_recommendations": {
+    "orchestrator": [
+      {
+        "label": "复用宿主旗舰对话模型（默认零配置）",
+        "mode": "fallback"
+      }
+    ],
+    "batch_extractor": [
+      {
+        "label": "高并发兼容接口（OpenAI 兼容端点）",
+        "mode": "openai_compatible",
+        "suggested_concurrency": 8,
+        "reference_price_per_mtok_cny": { "input": 1.0, "output": 2.0 }
+      }
+    ],
+    "vision_reader": [
+      {
+        "label": "本地 OCR + 原书图注绑定（默认零费用）",
+        "mode": "fallback"
+      }
+    ],
+    "embedding": [
+      {
+        "label": "本地 ONNX 向量 + FTS5 BM25 混合检索（默认）",
+        "mode": "fallback",
+        "dedup_similarity_threshold": 0.88
+      }
+    ]
+  },
+  "ollama_auto_mount_patterns": [
+    "qwen2.5:7b*",
+    "qwen3:8b*",
+    "llama3.1:8b*",
+    "glm4:9b*"
+  ]
+}

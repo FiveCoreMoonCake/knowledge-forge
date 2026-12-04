@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.kb/
+node_modules/
+.cache/
+tests/fixtures_private/
+frontend/node_modules/
