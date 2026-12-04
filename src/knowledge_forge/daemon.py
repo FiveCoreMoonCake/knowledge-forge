@@ -85,12 +85,12 @@ class DaemonState:
         self.last_activity = time.monotonic()
 
     def issue_studio_url(self, query: str | None = None) -> str:
+        if query is None:
+            # Spec 5.1: kb_status studio_url must NEVER contain any secret or session/one-time token
+            return f"http://127.0.0.1:{self.port}/studio/"
         ott = secrets.token_urlsafe(24)
         self.one_time_tokens[ott] = time.monotonic() + 600.0
-        url = f"http://127.0.0.1:{self.port}/studio/exchange?ott={ott}"
-        if query:
-            url += "&" + query
-        return url
+        return f"http://127.0.0.1:{self.port}/studio/exchange?ott={ott}&{query}"
 
     def check_token_or_cookie(self, request: Request) -> bool:
         auth = request.headers.get("authorization") or ""

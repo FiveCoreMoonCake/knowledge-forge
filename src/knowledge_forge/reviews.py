@@ -221,11 +221,20 @@ def compute_review_diff(
                         {"conflict_id": c["conflict_id"], "resolution_policy": c["resolution_policy"]}
                     )
 
+        merged_away_ids = {m["from_node_id"] for m in (baseline_doc.get("explicit_merges") or []) if m.get("from_node_id")}
         for nid, on in old_nodes.items():
-            if nid not in cur_nodes:
+            if nid not in cur_nodes and nid not in merged_away_ids:
                 structural_edits.append({"op": "delete", "node_id": nid, "title": on["title"]})
 
-        # Atom edits
+        for mrec in baseline_doc.get("explicit_merges") or []:
+            structural_edits.append(
+                {
+                    "op": "merge",
+                    "node_id": mrec["node_id"],
+                    "title": mrec["title"],
+                    "detail": mrec.get("detail", ""),
+                }
+            )
         atom_to_cur_node: dict[str, str] = {}
         for nid, cn in cur_nodes.items():
             for aid in cn.get("atom_ids") or []:
@@ -252,10 +261,6 @@ def compute_review_diff(
                 atom_edits.append(
                     {"op": "delete", "atom_id": aid, "node_id": atom_to_old_node.get(aid, ""), "title": oa["title"]}
                 )
-
-        # Also incorporate explicit merge op records logged during studio session
-        for mrec in baseline_doc.get("explicit_merges") or []:
-            structural_edits.append(mrec)
 
         changes = {
             "excluded_node_ids": excluded_node_ids,
