@@ -2,9 +2,9 @@
 
 对你的 AI 编码 Agent 说一句话即可安装启用：
 
-> 安装这个 Skill：`https://github.com/<owner>/knowledge-forge`（或执行 `npx skills add <owner>/knowledge-forge`）
+> 安装这个 Skill：`https://github.com/FiveCoreMoonCake/knowledge-forge`（或执行 `npx skills add FiveCoreMoonCake/knowledge-forge`）
 
-> 当前处于本地开发阶段（D9 挂起）：直接将本仓库内的 `skills/knowledge-forge/` 加载为本地 Skill，并由 Agent 按 `skills/knowledge-forge/references/bootstrap.md` 从本地目录或构建好的 wheel 执行 `uv tool install`。
+安装 Skill 后，首次使用时 Agent 会按 `skills/knowledge-forge/references/bootstrap.md` 在征得你同意后自动安装 `uv` 与 `kb` 命令行基座，并按机器硬件档位完成内置 ONNX 模型自检。
 
 ---
 
@@ -31,10 +31,10 @@
 # Windows: winget install astral-sh.uv
 # macOS:   brew install uv
 
-# 2. 安装 knowledge-forge（公开发布后可直接 uv tool install knowledge-forge）
-uv tool install .
+# 2. 直接从 GitHub 安装 knowledge-forge CLI 基座
+uv tool install git+https://github.com/FiveCoreMoonCake/knowledge-forge.git
 
-# 3. 环境与模型自检
+# 3. 环境与模型自检（国内可加 --mirror https://hf-mirror.com）
 kb doctor
 
 # 4. 生成占位示例项目体验全流程

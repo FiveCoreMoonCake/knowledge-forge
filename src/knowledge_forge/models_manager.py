@@ -232,9 +232,13 @@ def doctor_ensure_models(
     cache_root = model_cache_dir()
     cache_root.mkdir(parents=True, exist_ok=True)
 
-    if update_recommendations and mirror:
+    if update_recommendations:
         try:
-            url = mirror.rstrip("/") + "/model_recommendations.json"
+            url = (
+                mirror.rstrip("/") + "/model_recommendations.json"
+                if mirror
+                else "https://raw.githubusercontent.com/FiveCoreMoonCake/knowledge-forge/main/model_recommendations.json"
+            )
             with urllib.request.urlopen(url, timeout=10.0) as resp:
                 raw = resp.read().decode("utf-8")
             jsonio.atomic_write_text(user_home_dir() / "model_recommendations.json", raw)
