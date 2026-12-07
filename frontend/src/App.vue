@@ -768,7 +768,13 @@ onMounted(async () => {
                 class="cursor-grab rounded-lg border border-slate-200 p-2 text-xs hover:border-indigo-400"
                 @dragstart="dragAssetId = asset.asset_id"
               >
-                <img :src="assetImgUrl(asset.file_rel_path)" class="mb-1 max-h-24 w-full object-contain" />
+                <div
+                  v-if="asset.kind === 'video' || asset.kind === 'audio'"
+                  class="mb-1 flex h-16 items-center justify-center rounded bg-slate-100 font-semibold text-indigo-700"
+                >
+                  {{ asset.kind === 'video' ? '🎬 视频素材' : '🎧 音频素材' }}
+                </div>
+                <img v-else :src="assetImgUrl(asset.file_rel_path)" class="mb-1 max-h-24 w-full object-contain" />
                 <div class="truncate font-medium">{{ asset.caption_text || asset.asset_id }}</div>
               </div>
             </div>
@@ -811,6 +817,20 @@ onMounted(async () => {
               </div>
             </div>
 
+            <div v-if="selectedArtifact.exported_html_files?.length" class="flex flex-wrap items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs">
+              <span class="font-bold text-indigo-900">🎉 已生成富媒体互动课件：</span>
+              <a
+                v-for="hfile in selectedArtifact.exported_html_files"
+                :key="hfile"
+                :href="`/api/studio/export-file/${selectedArtifact.meta.artifact_id}/${hfile}`"
+                target="_blank"
+                rel="noopener"
+                class="rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white hover:bg-indigo-700"
+              >
+                ▶ 放映 {{ hfile }}
+              </a>
+            </div>
+
             <div v-if="selectedArtifact.draft?.items?.length" class="space-y-2.5">
               <h3 class="text-sm font-bold text-slate-800">已生成正文草稿条目 ({{ selectedArtifact.draft.items.length }})</h3>
               <div
@@ -819,7 +839,7 @@ onMounted(async () => {
                 class="rounded-xl border border-slate-200 bg-white p-3.5 text-sm"
               >
                 <div class="flex items-center justify-between text-xs text-slate-500">
-                  <span>{{ nit.item_id }} · {{ nit.layout || nit.role }}</span>
+                  <span>{{ nit.item_id }} · {{ nit.page_type || nit.layout || nit.role }}</span>
                   <button class="text-indigo-700 hover:underline" @click="openPinForItem(nit.item_id)">✨ 交给 Agent 重写</button>
                 </div>
                 <div v-if="nit.title" class="mt-1 font-bold text-slate-900">{{ nit.title }}</div>
@@ -846,12 +866,30 @@ onMounted(async () => {
               <select v-model="slot.mode" class="rounded border border-slate-300 p-1.5">
                 <option value="fallback">默认兜底 ({{ slot.default_fallback || slot.fallback_mode }})</option>
                 <option value="openai_compatible">OpenAI 兼容端点</option>
-                <option value="local_ollama">本机 Ollama</option>
+                <option v-if="slot.slot_id !== 'tts_synthesizer'" value="local_ollama">本机 Ollama</option>
+                <option v-if="slot.slot_id === 'tts_synthesizer'" value="azure_speech">Azure Speech 语音 API</option>
               </select>
-              <input v-model="slot.base_url" placeholder="Base URL (如 http://127.0.0.1:11434)" class="rounded border border-slate-300 p-1.5" />
-              <input v-model="slot.model" placeholder="Model 名称" class="rounded border border-slate-300 p-1.5" />
+              <input
+                v-if="slot.mode === 'azure_speech'"
+                v-model="slot.azure_region"
+                placeholder="Azure Region (如 eastasia)"
+                class="rounded border border-slate-300 p-1.5"
+              />
+              <input
+                v-else
+                v-model="slot.base_url"
+                placeholder="Base URL (如 http://127.0.0.1:11434)"
+                class="rounded border border-slate-300 p-1.5"
+              />
+              <input
+                v-if="slot.slot_id === 'tts_synthesizer'"
+                v-model="slot.voice"
+                placeholder="音色 (如 zh-CN-XiaoxiaoNeural / alloy)"
+                class="rounded border border-slate-300 p-1.5"
+              />
+              <input v-else v-model="slot.model" placeholder="Model 名称" class="rounded border border-slate-300 p-1.5" />
             </div>
-            <div v-if="slot.mode === 'openai_compatible'" class="mt-2 flex gap-2">
+            <div v-if="slot.mode === 'openai_compatible' || slot.mode === 'azure_speech'" class="mt-2 flex gap-2">
               <input
                 v-model="slotApiKeys[slot.slot_id]"
                 type="password"

@@ -15,6 +15,21 @@ from typing import Any
 from PIL import Image, ImageDraw
 
 
+import struct
+import wave
+
+
+def _make_mock_wav_bytes() -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(8000)
+        samples = b"".join(struct.pack("<h", int(4000 * ((i % 40) / 40.0 - 0.5))) for i in range(400))
+        wf.writeframes(samples)
+    return buf.getvalue()
+
+
 def _make_mock_png_b64() -> str:
     im = Image.new("RGB", (180, 120), (235, 245, 255))
     d = ImageDraw.Draw(im)
@@ -49,13 +64,27 @@ class MockOpenAIServer:
 
             def do_POST(self):
                 length = int(self.headers.get("Content-Length") or 0)
-                raw = self.rfile.read(length).decode("utf-8")
-                body = json.loads(raw) if raw else {}
+                raw_bytes = self.rfile.read(length)
+                raw = raw_bytes.decode("utf-8", errors="replace")
+                ctype = (self.headers.get("Content-Type") or "").lower()
+                if "ssml+xml" in ctype or raw.lstrip().startswith("<speak"):
+                    body: dict[str, Any] = {"ssml": raw}
+                else:
+                    body = json.loads(raw) if raw else {}
                 auth = self.headers.get("Authorization") or ""
+                azure_key = self.headers.get("Ocp-Apim-Subscription-Key") or ""
 
                 with parent._lock:
-                    parent.requests.append({"path": self.path, "auth": auth, "body": body})
-                    if parent.expected_bearer and auth != f"Bearer {parent.expected_bearer}":
+                    parent.requests.append(
+                        {"path": self.path, "auth": auth, "azure_key": azure_key, "content_type": ctype, "body": body}
+                    )
+                    if self.path.endswith("/cognitiveservices/v1"):
+                        if parent.expected_bearer and azure_key != parent.expected_bearer:
+                            self.send_response(401)
+                            self.end_headers()
+                            self.wfile.write(b'{"error":{"message":"invalid azure subscription key"}}')
+                            return
+                    elif parent.expected_bearer and auth != f"Bearer {parent.expected_bearer}":
                         self.send_response(401)
                         self.end_headers()
                         self.wfile.write(b'{"error":{"message":"invalid api key"}}')
@@ -71,6 +100,15 @@ class MockOpenAIServer:
 
                 if sleep_s > 0:
                     time.sleep(sleep_s)
+
+                if self.path.endswith(("/audio/speech", "/cognitiveservices/v1")):
+                    audio_b = _make_mock_wav_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "audio/mpeg")
+                    self.send_header("Content-Length", str(len(audio_b)))
+                    self.end_headers()
+                    self.wfile.write(audio_b)
+                    return
 
                 if self.path.endswith("/chat/completions"):
                     with parent._lock:

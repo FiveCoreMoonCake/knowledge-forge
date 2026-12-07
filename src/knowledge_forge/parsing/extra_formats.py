@@ -419,9 +419,77 @@ def parse_image_file(path: Path, *, ocr=None, formula=None) -> ParsedDoc:
     return ParsedDoc(blocks=blocks, headings=headings, ocr_page_count=ocr_pages, assets=assets)
 
 
+# ----------------------------------------------------------- Audio / Video Media
+_SRT_TIME_RE = re.compile(
+    r"(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})"
+)
+
+
+def _parse_sidecar_transcript(media_path: Path) -> str:
+    """Read optional sidecar .srt / .vtt / .md / .txt transcript next to an audio/video file."""
+    for sfx in (".srt", ".vtt", ".txt", ".md"):
+        cand = media_path.with_suffix(sfx)
+        if not cand.exists() or not cand.is_file():
+            continue
+        raw_txt = cand.read_text(encoding="utf-8", errors="replace")
+        if sfx in (".txt", ".md"):
+            return clean_source_text(raw_txt)
+        lines_out: list[str] = []
+        cur_stamp = ""
+        for ln in raw_txt.splitlines():
+            s = ln.strip()
+            if not s or s.upper() == "WEBVTT" or s.isdigit():
+                continue
+            m = _SRT_TIME_RE.search(s)
+            if m:
+                h1, m1, s1 = int(m.group(1)), int(m.group(2)), int(m.group(3))
+                h2, m2, s2 = int(m.group(5)), int(m.group(6)), int(m.group(7))
+                t_start = h1 * 3600 + m1 * 60 + s1
+                t_end = h2 * 3600 + m2 * 60 + s2
+                cur_stamp = f"[{t_start}s-{t_end}s] "
+                continue
+            cleaned = clean_source_text(s)
+            if cleaned:
+                lines_out.append(f"{cur_stamp}{cleaned}")
+                cur_stamp = ""
+        if lines_out:
+            return "\n".join(lines_out)
+    return ""
+
+
+def parse_media_file(path: Path, *, ocr=None, formula=None) -> ParsedDoc:
+    raw = path.read_bytes()
+    ext = path.suffix.lower().lstrip(".")
+    is_video = ext in ("mp4", "webm")
+    media_kind = "video" if is_video else "audio"
+    title = path.stem
+    hp = [title]
+    headings = [(1, list(hp))]
+    transcript = _parse_sidecar_transcript(path)
+    label_cn = "视频素材" if is_video else "音频素材"
+    body = transcript if transcript else f"[{label_cn}: {path.name}]"
+    akey = f"{media_kind}_main"
+    blocks = [Block(heading_path=list(hp), text=body, page_no=1, asset_keys=[akey])]
+    assets = [
+        ParsedAsset(
+            key=akey,
+            image_bytes=raw,
+            ext=ext,
+            kind=media_kind,
+            page_no=1,
+            caption_text=title,
+            context_excerpt=(transcript or body)[:180],
+            heading_path=list(hp),
+        )
+    ]
+    return ParsedDoc(blocks=blocks, headings=headings, assets=assets)
+
+
 def register_all_extra_formats() -> None:
     register(".pptx", parse_pptx)
     register(".xlsx", parse_xlsx_source)
     register(".epub", parse_epub)
     for img_ext in (".png", ".jpg", ".jpeg", ".webp", ".bmp"):
         register(img_ext, parse_image_file)
+    for media_ext in (".mp4", ".webm", ".mp3", ".wav", ".m4a", ".ogg"):
+        register(media_ext, parse_media_file)

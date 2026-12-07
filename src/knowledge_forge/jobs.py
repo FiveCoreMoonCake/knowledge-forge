@@ -12,7 +12,7 @@ from knowledge_forge.core import jsonio
 from knowledge_forge.core.errors import KBError
 from knowledge_forge.workspace import Workspace, now_iso
 
-JOB_KINDS = {"ingest", "extraction", "tree_draft", "export", "reindex", "figure_render"}
+JOB_KINDS = {"ingest", "extraction", "tree_draft", "export", "reindex", "figure_render", "tts_render"}
 
 
 class CancelToken:

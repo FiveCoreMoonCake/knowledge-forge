@@ -1,6 +1,6 @@
 ---
 name: knowledge-forge
-description: 多源资料理解、中心知识树构建与考题/教案/PPT/视频稿/文案多态内容生产编排技能包。处理教材、课件、研报、真题并生成可溯源题库或课程内容时使用。
+description: 多源资料理解、中心知识树构建与考题/教案/PPT/富媒体HTML互动课件/视频稿/文案多态内容生产编排技能包。处理教材、课件、音视频、研报、真题并生成可溯源题库或互动课程内容时使用。
 requires_kb: ">=0.1.0"
 ---
 
@@ -32,4 +32,5 @@ requires_kb: ">=0.1.0"
 | `AWAITING_*_REVIEW` | 收到用户回复“继续”后第一时间调 `kb_collect_feedback`；若有 `pending_pinned` 逐条处理并调 `kb_resolve_pinned` | — |
 | `TREE_APPROVED`（出考题） | 设计加权双向细目表 → `kb_save_blueprint(kind="exam")` → `kb_open_review(stage="artifact_blueprint")` **【握手 3】** → 确认后分批 `kb_lint_and_stage_artifact` → 复核抽样 → `kb_mark_verified` → `kb_compile_export` | `references/gen-exam.md`、`references/export-and-figures.md` |
 | `TREE_APPROVED`（叙事型产物） | 按需加载对应子域规则，走同一“蓝图 → 审阅 → 分批扩写 → 质检 → 导出”链路 | `references/gen-lesson-plan.md`、`references/gen-slides.md`、`references/gen-script-copy.md` |
+| `TREE_APPROVED`（HTML 富媒体互动课件） | 支持动态 PPT 渐显、音视频片段播放、OpenAI/Azure TTS 配音导学与页内互动答题，可选纯离线 `html` 或轻量在线 `html_cdn` 导出 | `references/gen-courseware.md`、`references/export-and-figures.md` |
 | 报错排查 / 收集反馈 | 查排错表；用户对结果有意见或大幅手改时提示可用 `kb feedback "<一句话>"` 记录本地反馈 | `references/troubleshoot.md` |

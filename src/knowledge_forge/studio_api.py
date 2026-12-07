@@ -67,6 +67,8 @@ def build_studio_routes(state) -> list[Any]:
                     draft = jsonio.read_json(d / "draft.json")
                     lr = jsonio.read_json(d / "lint_report.json")
                     psess = jsonio.read_json(d / "practice_session.json")
+                    exp_dir = d / "exports"
+                    html_exports = sorted([p.name for p in exp_dir.glob("*.html")]) if exp_dir.exists() else []
                     artifacts.append(
                         {
                             "meta": meta,
@@ -74,6 +76,7 @@ def build_studio_routes(state) -> list[Any]:
                             "draft": draft,
                             "lint_report": lr,
                             "practice_session": psess,
+                            "exported_html_files": html_exports,
                         }
                     )
 
@@ -91,8 +94,26 @@ def build_studio_routes(state) -> list[Any]:
         for sdef in SLOT_DEFINITIONS:
             cur = by_id.get(sdef["slot_id"], {})
             safe_slots.append({**sdef, **cur})
-        if "image_generator" in by_id:
-            safe_slots.append({"slot_id": "image_generator", "ui_title": "可选扩展：示意图生成模型", **by_id["image_generator"]})
+        safe_slots.append(
+            {
+                "slot_id": "image_generator",
+                "ui_title": "可选扩展：示意图生成模型 (image_generator)",
+                "description": "用于概念插图重绘，严禁用于精确数据坐标图。",
+                "default_fallback": "disabled",
+                "mode": "fallback",
+                **by_id.get("image_generator", {}),
+            }
+        )
+        safe_slots.append(
+            {
+                "slot_id": "tts_synthesizer",
+                "ui_title": "可选扩展：互动课件语音合成 (OpenAI TTS / Azure Speech)",
+                "description": "将课件讲稿合成为高品质配音；未配置时自动降级为浏览器离线语音朗读。",
+                "default_fallback": "browser_web_speech",
+                "mode": "fallback",
+                **by_id.get("tts_synthesizer", {}),
+            }
+        )
 
         return JSONResponse(
             {
@@ -140,6 +161,22 @@ def build_studio_routes(state) -> list[Any]:
             return JSONResponse({"ok": False}, status_code=404)
         mime, _ = mimetypes.guess_type(str(fpath))
         return FileResponse(str(fpath), media_type=mime or "image/png")
+
+    async def export_preview_file(req: Request) -> Response:
+        artifact_id = req.path_params["artifact_id"]
+        subpath = req.path_params["subpath"]
+        if ".." in artifact_id or ".." in subpath:
+            return JSONResponse({"ok": False}, status_code=403)
+        exp_root = (ws.artifact_dir(artifact_id) / "exports").resolve()
+        fpath = (exp_root / subpath).resolve()
+        try:
+            fpath.relative_to(exp_root)
+        except ValueError:
+            return JSONResponse({"ok": False}, status_code=403)
+        if not fpath.exists() or not fpath.is_file():
+            return JSONResponse({"ok": False}, status_code=404)
+        mime, _ = mimetypes.guess_type(str(fpath))
+        return FileResponse(str(fpath), media_type=mime or "text/html; charset=utf-8")
 
     # ---------------- View 1: Sources & Assets Edit Intents ----------------
     async def update_source_role(req: Request) -> JSONResponse:
@@ -507,6 +544,7 @@ def build_studio_routes(state) -> list[Any]:
         Route("/api/studio/bootstrap", bootstrap, methods=["GET"]),
         Route("/api/studio/chunk", chunk_lookup, methods=["GET"]),
         Route("/api/studio/asset-file/{doc_id}/{filename}", asset_file, methods=["GET"]),
+        Route("/api/studio/export-file/{artifact_id}/{subpath:path}", export_preview_file, methods=["GET"]),
         Route("/api/studio/sources/role", update_source_role, methods=["POST"]),
         Route("/api/studio/assets/toggle-exclude", toggle_asset_exclude, methods=["POST"]),
         Route("/api/studio/assets/vlm-reread", vlm_reread_asset, methods=["POST"]),

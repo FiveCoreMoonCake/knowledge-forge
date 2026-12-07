@@ -339,7 +339,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_cfg = sub.add_parser("config", help="安全管理各槽位密钥")
     p_cfg.add_argument("config_action", choices=["set-key"])
-    p_cfg.add_argument("slot", choices=["orchestrator", "batch_extractor", "vision_reader", "embedding", "image_generator"])
+    p_cfg.add_argument(
+        "slot",
+        choices=["orchestrator", "batch_extractor", "vision_reader", "embedding", "image_generator", "tts_synthesizer"],
+    )
     p_cfg.add_argument("--stdin-key", default=None, help=argparse.SUPPRESS)
     p_cfg.set_defaults(func=_cmd_config)
 

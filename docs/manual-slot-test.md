@@ -77,3 +77,19 @@
 
 - [ ] 配置 `slot_id="image_generator"` 指向兼容 `/v1/images/generations`（返回 `b64_json`）的生图服务。
 - [ ] 调用 `kb_save_figure_spec`（`kind="image_model"`）生成派生图，在工作台视图 1 与原书图并排审核点击 `通过`，确认导出物使用审核通过后的重绘图且账本记录 `slot_id="image_generator"`。
+
+---
+
+## 7. 可选扩展 · `tts_synthesizer`（互动课件语音合成：OpenAI TTS / Azure Speech）
+
+### 7.1 对接 Azure Cognitive Services Speech（神经语音 SSML）
+- [ ] 安全录入 Azure 语音订阅密钥：`kb config set-key tts_synthesizer`
+- [ ] 配置 Azure 区域与中文神经音色：
+  ```bash
+  kb call kb_configure_slot --json "{\"slot_id\":\"tts_synthesizer\",\"mode\":\"azure_speech\",\"azure_region\":\"eastasia\",\"voice\":\"zh-CN-XiaoxiaoNeural\",\"api_key_ref\":\"kf_tts_synthesizer\",\"price_per_1k_chars_cny\":0.11}"
+  ```
+- [ ] 对已生成的 `courseware` 草稿执行 `kb call kb_synthesize_speech --json "{\"artifact_id\":\"cw_01\"}"`，确认生成 `.mp3` 配音并在导出的 HTML5 课件中可点击 `▶ 自动微课连播` 自动播报翻页，且 `ledger/usage.jsonl` 记录字符数与估算费用。
+
+### 7.2 对接 OpenAI 兼容 `/v1/audio/speech` 或零配置浏览器朗读兜底
+- [ ] 切换 `mode="openai_compatible"`、`base_url`、`model="tts-1"`、`voice="alloy"` 验证兼容语音合成；
+- [ ] 切换回 `mode="fallback"` 导出 HTML5 课件，在浏览器打开点击 `🔊 朗读本页`，确认无需任何 API Key 即可通过浏览器 Web Speech API 朗读 `speaker_notes`。

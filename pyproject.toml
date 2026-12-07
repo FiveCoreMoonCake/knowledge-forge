@@ -10,11 +10,6 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "AGPL-3.0-only" }
 authors = [{ name = "FiveCoreMoonCake" }]
-
-[project.urls]
-Homepage = "https://github.com/FiveCoreMoonCake/knowledge-forge"
-Repository = "https://github.com/FiveCoreMoonCake/knowledge-forge"
-Issues = "https://github.com/FiveCoreMoonCake/knowledge-forge/issues"
 dependencies = [
   "pymupdf>=1.24",
   "python-docx>=1.1",
@@ -30,6 +25,11 @@ dependencies = [
   "httpx>=0.27",
   "matplotlib>=3.8",
 ]
+
+[project.urls]
+Homepage = "https://github.com/FiveCoreMoonCake/knowledge-forge"
+Repository = "https://github.com/FiveCoreMoonCake/knowledge-forge"
+Issues = "https://github.com/FiveCoreMoonCake/knowledge-forge/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "httpx>=0.27"]
@@ -54,5 +54,6 @@ markers = [
   "p2: Phase 2 deterministic checks",
   "p3: Phase 3 deterministic checks",
   "p4: Phase 4 deterministic checks",
+  "p5: Phase 5 interactive HTML5 courseware & multi-provider TTS checks",
   "slow: slow tests (perf reference)",
 ]

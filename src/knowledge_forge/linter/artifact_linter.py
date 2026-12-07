@@ -601,8 +601,8 @@ def build_review_samples(
             if it.get("options"):
                 brief["options"] = it["options"]
         else:
-            # Phase 4 narrative item brief
-            for k in ("role", "layout", "title", "narration", "text", "teacher_activity"):
+            # Phase 4/5 narrative & courseware item brief
+            for k in ("role", "layout", "page_type", "title", "subtitle", "narration", "text", "teacher_activity"):
                 if k in it:
                     brief[k] = str(it[k])[:200]
         samples.append(

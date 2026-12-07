@@ -49,7 +49,7 @@ from knowledge_forge.workspace import Workspace, now_iso
 
 SCENARIO_MODES = {"teaching_exam", "research_creation", "hybrid"}
 SOURCE_ROLES = {"primary_backbone", "detail_reference", "style_sample"}
-ARTIFACT_KINDS = {"exam", "lesson_plan", "slides", "video_script", "copywriting"}
+ARTIFACT_KINDS = {"exam", "lesson_plan", "slides", "video_script", "copywriting", "courseware"}
 
 LOW_DENSITY_HEADINGS = {"目录", "contents", "table of contents", "版权", "copyright", "致谢", "acknowledgements", "参考文献", "references"}
 
@@ -79,6 +79,7 @@ WRITE_TOOLS = {
     "kb_compile_export",
     "kb_set_figure_policy",
     "kb_save_figure_spec",
+    "kb_synthesize_speech",
 }
 
 
@@ -322,8 +323,10 @@ class KBEngine:
                 raise KBError("INVALID_INPUT", "api_key_ref 只能是环境变量名或钥匙串引用名，不能是密钥明文")
 
         mode = str(params.get("mode") or "fallback").strip()
-        if mode not in ("fallback", "openai_compatible", "local_ollama"):
+        if mode not in ("fallback", "openai_compatible", "local_ollama", "azure_speech"):
             raise KBError("INVALID_INPUT", f"无效的 mode: {mode!r}")
+        if mode == "azure_speech" and slot_id != "tts_synthesizer":
+            raise KBError("INVALID_INPUT", "azure_speech 模式仅适用于 tts_synthesizer 槽位")
 
         with self.ws.lock:
             cfg = self.ws.read_config("model_slots.json") or default_model_slots(detect_hardware_profile())
@@ -340,7 +343,7 @@ class KBEngine:
             else:
                 target["mode"] = mode
 
-            for k in ("base_url", "model", "api_key_ref"):
+            for k in ("base_url", "model", "api_key_ref", "voice", "azure_region", "output_format"):
                 if k in params:
                     if params[k] is None:
                         target.pop(k, None)
@@ -355,6 +358,8 @@ class KBEngine:
                 }
             if "price_per_image_cny" in params and params["price_per_image_cny"] is not None:
                 target["price_per_image_cny"] = float(params["price_per_image_cny"])
+            if "price_per_1k_chars_cny" in params and params["price_per_1k_chars_cny"] is not None:
+                target["price_per_1k_chars_cny"] = float(params["price_per_1k_chars_cny"])
 
             cfg["slots"] = slots
             cfg["updated_at"] = now_iso()
@@ -578,7 +583,11 @@ class KBEngine:
                         f_rel = f".kb/sources/{doc_id}/assets/{fname}"
                         jsonio.atomic_write_bytes(adir / fname, pa.image_bytes)
                         prev_a = existing_assets_by_id.get(aid) or {}
-                        usable = ["exam_stem", "slide_visual", "lesson_handout"]
+                        usable = (
+                            ["courseware_media"]
+                            if pa.kind in ("video", "audio")
+                            else ["exam_stem", "slide_visual", "lesson_handout", "courseware_visual"]
+                        )
                         arec: dict[str, Any] = {
                             "asset_id": aid,
                             "doc_id": doc_id,
@@ -1594,6 +1603,7 @@ class KBEngine:
             "slides": "slides",
             "video_script": "script",
             "copywriting": "copy",
+            "courseware": "cw",
         }.get(kind, kind)
         return self.ws.next_seq(prefix, width=2)
 
@@ -1696,6 +1706,17 @@ class KBEngine:
                     },
                     "apply_style_profile": bool(bp_in.get("apply_style_profile", bool(tree.get("style_profile")))),
                 }
+            elif kind == "courseware":
+                from knowledge_forge.courseware import validate_courseware_blueprint
+
+                bp_doc, cw_warnings = validate_courseware_blueprint(
+                    self.ws,
+                    artifact_id=artifact_id,
+                    version=bp_ver,
+                    bp_in=bp_in,
+                    node_idx=node_idx,
+                )
+                warnings.extend(cw_warnings)
             else:
                 from knowledge_forge.narrative import validate_narrative_blueprint
 
@@ -1792,6 +1813,26 @@ class KBEngine:
                         else:
                             item_pos[iid] = len(base_items)
                             base_items.append(clean_it)
+            elif kind == "courseware":
+                from knowledge_forge.courseware import lint_single_courseware_item
+
+                for raw in raw_items:
+                    clean_it, f_list, was_fixed = lint_single_courseware_item(
+                        self.ws,
+                        raw=raw,
+                        blueprint=bp,
+                        node_index=node_idx,
+                    )
+                    batch_findings.extend(f_list)
+                    if clean_it is not None:
+                        if was_fixed:
+                            auto_fixed_delta += 1
+                        iid = clean_it["item_id"]
+                        if iid in item_pos:
+                            base_items[item_pos[iid]] = clean_it
+                        else:
+                            item_pos[iid] = len(base_items)
+                            base_items.append(clean_it)
             else:
                 from knowledge_forge.narrative import lint_single_narrative_item
 
@@ -1842,6 +1883,10 @@ class KBEngine:
                     whole_findings.extend(
                         check_exam_whole_draft(self.ws, base_items, bp, embed_fn=self._effective_embed_fn())
                     )
+                elif kind == "courseware":
+                    from knowledge_forge.courseware import check_courseware_whole_draft
+
+                    whole_findings.extend(check_courseware_whole_draft(self.ws, base_items, bp))
                 else:
                     from knowledge_forge.narrative import check_narrative_whole_draft
 
@@ -2063,9 +2108,13 @@ class KBEngine:
         formats = params.get("formats")
         if not artifact_id or not isinstance(formats, list) or not formats:
             raise KBError("INVALID_INPUT", "artifact_id 与非空 formats 数组为必填项")
-        valid_formats = {"xlsx", "csv", "docx", "pptx", "md", "interactive_quiz"}
+        valid_formats = {"xlsx", "csv", "docx", "pptx", "md", "interactive_quiz", "html", "html_cdn"}
         if any(f not in valid_formats for f in formats):
             raise KBError("INVALID_INPUT", f"不支持的导出格式: {formats!r}")
+        html_mode = params.get("html_mode")
+        if html_mode is not None and html_mode not in ("offline", "cdn"):
+            raise KBError("INVALID_INPUT", f"无效的 html_mode: {html_mode!r}（可选 'offline' 或 'cdn'）")
+        force_bundle = bool(params.get("bundle_media", False))
         explicit_policy = params.get("figure_policy")
         if explicit_policy is not None and explicit_policy not in ("original", "omit", "redraw"):
             raise KBError("INVALID_INPUT", f"无效的 figure_policy: {explicit_policy!r}")
@@ -2128,7 +2177,9 @@ class KBEngine:
                     exports_out.append({"format": "interactive_quiz", "url": qurl})
                     continue
 
-                out_file = out_dir / f"{artifact_id}.{fmt}"
+                out_ext = "cdn.html" if fmt == "html_cdn" else fmt
+                out_file = out_dir / f"{artifact_id}.{out_ext}"
+                extra_export_meta: dict[str, Any] = {}
                 if kind == "exam":
                     if fmt == "xlsx":
                         write_exam_xlsx(
@@ -2170,6 +2221,22 @@ class KBEngine:
                         )
                     else:
                         raise KBError("INVALID_INPUT", f"考题产物不支持导出为 {fmt}")
+                elif kind == "courseware":
+                    from knowledge_forge.courseware import export_courseware_artifact
+
+                    bp_doc = jsonio.read_json(adir / "blueprint.json") or {}
+                    extra_export_meta = export_courseware_artifact(
+                        self.ws,
+                        fmt=fmt,
+                        out_file=out_file,
+                        artifact_id=artifact_id,
+                        project_title=proj["title"],
+                        blueprint=bp_doc,
+                        resolved_rows=resolved_rows,
+                        figure_report=fig_report,
+                        html_mode_override=str(html_mode) if html_mode else None,
+                        force_bundle=force_bundle,
+                    )
                 else:
                     from knowledge_forge.narrative import export_narrative_artifact
 
@@ -2186,7 +2253,7 @@ class KBEngine:
                         figure_report=fig_report,
                     )
 
-                exports_out.append({"format": fmt, "file_rel_path": self.ws.rel(out_file)})
+                exports_out.append({"format": fmt, "file_rel_path": self.ws.rel(out_file), **extra_export_meta})
 
             with self.ws.lock:
                 m_cur = jsonio.read_json(adir / "artifact.json")
@@ -2248,3 +2315,16 @@ class KBEngine:
             sync_wait_s=float(params.get("_sync_wait_s", 9.0)),
         )
         return make_ok("kb_save_figure_spec", res)
+
+    def _tool_kb_synthesize_speech(self, params: dict[str, Any]) -> dict[str, Any]:
+        from knowledge_forge.courseware import synthesize_courseware_speech
+
+        done, res = self.jobs.submit_or_run(
+            "tts_render",
+            lambda _jid, _tok: synthesize_courseware_speech(self.ws, params, slot_router=self.slot_router),
+            total=1,
+            unit="audio",
+            resumable=False,
+            sync_wait_s=float(params.get("_sync_wait_s", 9.0)),
+        )
+        return make_ok("kb_synthesize_speech", res)

@@ -172,8 +172,10 @@ def resolve_items_for_figure_policy(
                 else:
                     items_dropped.append(it["item_id"])
             else:
-                # Narrative items: pure figure slide without bullets cannot stand without its figure
+                # Narrative / Courseware items: pure figure slide without bullets cannot stand without its figure
                 if it.get("layout") == "figure" and not (it.get("bullets") or []):
+                    items_dropped.append(it["item_id"])
+                elif it.get("page_type") == "figure_spotlight" and not (it.get("bullets") or []):
                     items_dropped.append(it["item_id"])
                 else:
                     replaced_by_text += 1
@@ -258,9 +260,10 @@ def verify_items_provenance_fresh(ws: Workspace, items: list[dict[str, Any]]) ->
     """Hard check before export: zero missing or retired chunk_ids allowed (spec 9.2)."""
     all_findings: list[dict[str, Any]] = []
     for it in items:
-        # Structural narrative slides/CTAs may legitimately have empty source_refs
+        # Structural narrative/courseware slides, CTAs, and quiz checkpoints may legitimately omit own source_refs
         is_structural = bool(
             it.get("layout") in {"cover", "agenda", "section", "closing"}
+            or it.get("page_type") in {"cover", "agenda", "section", "closing", "quiz_checkpoint"}
             or it.get("role") == "cta"
         )
         if is_structural and not it.get("source_refs"):

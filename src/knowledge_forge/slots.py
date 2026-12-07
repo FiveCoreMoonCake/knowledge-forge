@@ -70,6 +70,8 @@ class SlotRouter:
         mode = s.get("mode", "fallback")
         if mode in ("openai_compatible", "local_ollama"):
             return bool(s.get("base_url") and s.get("model"))
+        if mode == "azure_speech":
+            return bool(s.get("base_url") or s.get("azure_region"))
         return False
 
     def record_usage(
@@ -84,6 +86,8 @@ class SlotRouter:
         images_count: int,
         price_cfg: dict[str, float] | None,
         price_per_image_cny: float | None = None,
+        chars_count: int = 0,
+        price_per_1k_chars_cny: float | None = None,
         task_stage: str,
         batch_id: str | None = None,
     ) -> None:
@@ -97,8 +101,11 @@ class SlotRouter:
             img_cost: float | None = None
             if price_per_image_cny is not None and images_count > 0:
                 img_cost = float(price_per_image_cny) * int(images_count)
-            if token_cost is not None or img_cost is not None:
-                cost = round((token_cost or 0.0) + (img_cost or 0.0), 6)
+            char_cost: float | None = None
+            if price_per_1k_chars_cny is not None and chars_count > 0:
+                char_cost = (float(price_per_1k_chars_cny) * int(chars_count)) / 1000.0
+            if token_cost is not None or img_cost is not None or char_cost is not None:
+                cost = round((token_cost or 0.0) + (img_cost or 0.0) + (char_cost or 0.0), 6)
 
         rec: dict[str, Any] = {
             "timestamp": now_iso(),
@@ -109,6 +116,7 @@ class SlotRouter:
             "prompt_tokens": prompt_tokens if metered else None,
             "completion_tokens": completion_tokens if metered else None,
             "images_count": int(images_count),
+            "chars_count": int(chars_count),
             "estimated_cost_cny": cost,
             "task_stage": task_stage,
         }
@@ -528,3 +536,153 @@ class SlotRouter:
         if not b64_str:
             raise KBError("SLOT_UNAVAILABLE", "image_generator 未返回有效图片数据")
         return base64.b64decode(b64_str)
+
+    # ------------------------- Optional Extension: Multi-Provider TTS (Phase 5)
+    def synthesize_speech(
+        self,
+        text: str,
+        *,
+        voice_override: str | None = None,
+        rate: float = 1.0,
+    ) -> tuple[bytes, str]:
+        """Synthesize speech via OpenAI-compatible `/v1/audio/speech` or Azure Cognitive Services SSML REST API.
+
+        Returns ``(audio_bytes, file_ext)``.
+        """
+        from xml.sax.saxutils import escape as _xml_esc
+
+        clean_txt = (text or "").strip()
+        if not clean_txt:
+            raise KBError("INVALID_INPUT", "TTS 合成文本不能为空")
+        slot = self.get_slot("tts_synthesizer")
+        if not slot or not self.is_slot_active("tts_synthesizer"):
+            raise KBError(
+                "SLOT_UNAVAILABLE",
+                "tts_synthesizer 槽位未配置（可配置 openai_compatible 或 azure_speech，或直接使用导出 HTML 内置的浏览器离线朗读）",
+            )
+
+        mode = str(slot.get("mode") or "openai_compatible")
+        api_key = resolve_secret(slot.get("api_key_ref"))
+        timeout_s = float(slot.get("timeout_s") or self.request_timeout_s)
+        rate_clamped = max(0.5, min(2.0, float(rate)))
+
+        if mode == "azure_speech":
+            region = str(slot.get("azure_region") or "eastasia").strip()
+            base_url = str(slot.get("base_url") or "").strip().rstrip("/")
+            if base_url:
+                endpoint = base_url if base_url.endswith("/v1") else f"{base_url}/cognitiveservices/v1"
+            else:
+                endpoint = f"https://{region}.tts.speech.microsoft.com/cognitiveservices/v1"
+            voice = str(voice_override or slot.get("voice") or slot.get("model") or "zh-CN-XiaoxiaoNeural").strip()
+            out_fmt = str(slot.get("output_format") or "audio-24khz-48kbitrate-mono-mp3").strip()
+            pct = int(round((rate_clamped - 1.0) * 100))
+            rate_attr = f"+{pct}%" if pct >= 0 else f"{pct}%"
+            xml_lang = "-".join(voice.split("-")[:2]) if "-" in voice else "zh-CN"
+            ssml = (
+                f"<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='{_xml_esc(xml_lang)}'>"
+                f"<voice name='{_xml_esc(voice)}'>"
+                f"<prosody rate='{rate_attr}'>{_xml_esc(clean_txt)}</prosody>"
+                f"</voice></speak>"
+            )
+            headers = {
+                "Content-Type": "application/ssml+xml",
+                "X-Microsoft-OutputFormat": out_fmt,
+                "User-Agent": "KnowledgeForge-TTS",
+            }
+            if api_key:
+                headers["Ocp-Apim-Subscription-Key"] = api_key
+
+            last_err = ""
+            for attempt in range(self.max_retries + 1):
+                try:
+                    with httpx.Client(timeout=timeout_s) as client:
+                        resp = client.post(endpoint, content=ssml.encode("utf-8"), headers=headers)
+                    if resp.status_code == 429 and attempt < self.max_retries:
+                        wait_s = float(resp.headers.get("Retry-After") or (0.3 * (2**attempt)))
+                        time.sleep(min(wait_s, 3.0))
+                        continue
+                    if resp.status_code >= 400:
+                        raise KBError("SLOT_UNAVAILABLE", f"Azure Speech TTS 返回 HTTP {resp.status_code}")
+                    audio_bytes = resp.content
+                    if not audio_bytes:
+                        raise KBError("SLOT_UNAVAILABLE", "Azure Speech TTS 返回空音频流")
+                    ext = "wav" if ("riff" in out_fmt.lower() or "pcm" in out_fmt.lower()) else "mp3"
+                    self.record_usage(
+                        slot_id="tts_synthesizer",
+                        provider="azure_speech",
+                        model=voice,
+                        metered=True,
+                        prompt_tokens=None,
+                        completion_tokens=None,
+                        images_count=0,
+                        price_cfg=None,
+                        chars_count=len(clean_txt),
+                        price_per_1k_chars_cny=slot.get("price_per_1k_chars_cny"),
+                        task_stage="courseware_tts",
+                    )
+                    return audio_bytes, ext
+                except KBError:
+                    raise
+                except Exception as e:
+                    last_err = str(e)
+                    if attempt < self.max_retries:
+                        time.sleep(0.2 * (attempt + 1))
+                        continue
+            raise KBError("SLOT_UNAVAILABLE", f"Azure Speech TTS 调用失败: {last_err}")
+
+        # OpenAI-compatible `/v1/audio/speech`
+        base_url = str(slot.get("base_url") or "").rstrip("/")
+        model = str(slot.get("model") or "tts-1")
+        voice = str(voice_override or slot.get("voice") or "alloy")
+        resp_fmt = "wav" if str(slot.get("output_format") or "").lower() == "wav" else "mp3"
+        endpoint = f"{base_url}/audio/speech" if base_url.endswith("/v1") else f"{base_url}/v1/audio/speech"
+        headers = {"Content-Type": "application/json"}
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+
+        last_err = ""
+        for attempt in range(self.max_retries + 1):
+            try:
+                with httpx.Client(timeout=timeout_s) as client:
+                    resp = client.post(
+                        endpoint,
+                        json={
+                            "model": model,
+                            "input": clean_txt,
+                            "voice": voice,
+                            "speed": rate_clamped,
+                            "response_format": resp_fmt,
+                        },
+                        headers=headers,
+                    )
+                if resp.status_code == 429 and attempt < self.max_retries:
+                    wait_s = float(resp.headers.get("Retry-After") or (0.3 * (2**attempt)))
+                    time.sleep(min(wait_s, 3.0))
+                    continue
+                if resp.status_code >= 400:
+                    raise KBError("SLOT_UNAVAILABLE", f"OpenAI 兼容 TTS 返回 HTTP {resp.status_code}")
+                audio_bytes = resp.content
+                if not audio_bytes:
+                    raise KBError("SLOT_UNAVAILABLE", "OpenAI 兼容 TTS 返回空音频流")
+                self.record_usage(
+                    slot_id="tts_synthesizer",
+                    provider="openai_compatible",
+                    model=model,
+                    metered=True,
+                    prompt_tokens=None,
+                    completion_tokens=None,
+                    images_count=0,
+                    price_cfg=None,
+                    chars_count=len(clean_txt),
+                    price_per_1k_chars_cny=slot.get("price_per_1k_chars_cny"),
+                    task_stage="courseware_tts",
+                )
+                return audio_bytes, resp_fmt
+            except KBError:
+                raise
+            except Exception as e:
+                last_err = str(e)
+                if attempt < self.max_retries:
+                    time.sleep(0.2 * (attempt + 1))
+                    continue
+        raise KBError("SLOT_UNAVAILABLE", f"OpenAI 兼容 TTS 调用失败: {last_err}")

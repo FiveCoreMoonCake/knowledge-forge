@@ -42,7 +42,7 @@ SLOT_DEFINITIONS: list[dict[str, str]] = [
     },
 ]
 
-VALID_SLOT_IDS = {s["slot_id"] for s in SLOT_DEFINITIONS} | {"image_generator"}
+VALID_SLOT_IDS = {s["slot_id"] for s in SLOT_DEFINITIONS} | {"image_generator", "tts_synthesizer"}
 
 
 def user_home_dir() -> Path:
